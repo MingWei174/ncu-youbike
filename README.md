@@ -9,6 +9,10 @@
 
 **出門前就知道，30 分鐘後借不借得到。**
 
+▶ **Demo 影片（約 2 分鐘）**：[https://youtu.be/9AkbNSMTQHQ](https://youtu.be/9AkbNSMTQHQ)
+
+<a href="https://youtu.be/9AkbNSMTQHQ"><img src="https://img.youtube.com/vi/9AkbNSMTQHQ/hqdefault.jpg" alt="RideWise NCU Demo 影片" width="480"></a>
+
 > 用機器學習預測中央大學 YouBike 站點 **30 分鐘後** 的可借車數，預計缺車時主動通知學生，並建議提早出門、改去附近有車的站或改搭公車。
 
 Microsoft × NCU AI 創新應用主題挑戰賽（AI for Better Campus & Life）參賽作品｜國立中央大學機器學習課程專題
