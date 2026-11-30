@@ -260,8 +260,13 @@ def plot_options(counts, denom, title, xlabel, out, name, horizontal=False):
 
 
 def save(fig, out, name):
-    for ax in fig.axes:   # 人數只顯示整數刻度
-        ax.yaxis.set_major_locator(MaxNLocator(integer=True)) if ax.get_ylabel() else ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    for ax in fig.axes:   # 人數只顯示整數刻度，並在長條末端留空間給數字標籤
+        if ax.get_ylabel():
+            ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+            ax.set_ylim(0, ax.get_ylim()[1] * 1.12)
+        else:
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+            ax.set_xlim(0, ax.get_xlim()[1] * 1.18)
     fig.tight_layout()
     path = os.path.join(out, name)
     fig.savefig(path, dpi=200)
