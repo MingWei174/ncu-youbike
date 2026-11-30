@@ -281,6 +281,8 @@ python weather.py --once                     # 測試雨量收集（需先設定
 
 ## 團隊
 
+隊名：**讓子彈飛一會兒**（資訊管理學系三年級）
+
 | 成員 | GitHub | 已完成 | 進行中／預計 |
 |---|---|---|---|
 | 113403547 張茗崴  （組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`）、自動預測與 Power Automate 通知（`notify.py`）、雨量特徵（`weather.py`）、實驗程式（`experiments.py`）、缺車比例與預測對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、README、手機查詢網頁（`web.py`、`docs/index.html`，GitHub Pages）、通知改為只在狀況改變時發送（即將／持續缺車與滿柱）、上線預測紀錄與對照（`live_eval.py`） | 執行實驗 v1–v5 並選定正式設定、整合簡報、一起錄製與剪輯 Demo 影片、決賽問答準備 |
