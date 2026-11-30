@@ -73,7 +73,7 @@ flowchart LR
 |---|---|---|
 | 收資料 | `collector.py` | GitHub 自動，每 10 分鐘 |
 | 收雨量 | `weather.py` | GitHub 自動，每 10 分鐘（自動挑離中大最近、有數值的雨量站） |
-| 訓練正式模型 | `train.py --auto` | GitHub 自動：資料滿 7 天後開始，約每週一次；改了正式設定也會重訓 |
+| 訓練正式模型 | `train.py --auto` | GitHub 自動：資料滿 7 天後開始，約每週一次；改了正式設定也會重訓；新模型沒贏過基準就隔 24 小時再試 |
 | 預測與通知 | `notify.py` | GitHub 自動，每 10 分鐘 |
 | 缺車通知 | Power Automate（收到 Teams webhook 要求時 → 傳送電子郵件） | 自動 |
 | 手機查詢網頁 | `web.py`（寫 `docs/predictions.json`）、`docs/index.html` | GitHub 自動，每 10 分鐘；用 GitHub Pages 發布 |
@@ -90,7 +90,7 @@ flowchart LR
 - **雨量缺值**：雨量資料從 2026/11/17 才開始收集，之前的時段沒有雨量；LightGBM 可直接處理缺值，實驗 v5（不用雨量）用來比較雨量特徵有沒有幫助。
 - **基準（baseline）**：假設 30 分鐘後車數不變，也就是只看當下的即時車數。
 - **評估**：依時間切分，前 80% 訓練、後 20% 測試，避免模型偷看到未來。指標為 MAE，以及缺車預警的 precision、recall。
-- **保護機制**：新模型的缺車 recall 要高於基準、MAE 不能比基準差，才會取代正式模型。`train.py` 另有保險開關 `FIRST_MODEL_ANYWAY`（預設關閉）：開啟後，還沒有任何正式模型時會先存第一個模型讓系統運作。
+- **保護機制**：新模型的缺車 recall 要高於基準、MAE 不能比基準差，才會取代正式模型；沒贏過時保留原模型，並記錄在 `retrain_attempt.json`，隔 24 小時（`RETRY_HOURS`）才再自動重訓，不會每 10 分鐘重訓一次。`train.py` 另有保險開關 `FIRST_MODEL_ANYWAY`（預設關閉）：開啟後，還沒有任何正式模型時會先存第一個模型讓系統運作。
 
 ### 結果
 
