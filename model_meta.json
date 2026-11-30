@@ -186,6 +186,9 @@
   "500304148",
   "500304150",
   "500304151",
+  "500304152",
+  "500304155",
+  "500304157",
   "500305001",
   "500305002",
   "500305003",
@@ -249,25 +252,25 @@
   "500305061",
   "500305062"
  ],
- "trained_at": "2026-11-23T08:43:05",
+ "trained_at": "2026-11-30T08:59:04",
  "data_from": "2026-11-17",
- "data_to": "2026-11-23",
- "rows_train": 130007,
- "rows_test": 32283,
- "rows_with_rain": 143494,
+ "data_to": "2026-11-30",
+ "rows_train": 301754,
+ "rows_test": 75328,
+ "rows_with_rain": 358286,
  "top_features": [
   "station",
   "minute_of_day",
   "fill_ratio",
-  "hour",
-  "sbi"
+  "sbi",
+  "hour"
  ],
  "test": {
-  "model_mae": 1.747,
-  "base_mae": 1.804,
-  "model_precision": 0.686,
-  "model_recall": 0.656,
-  "base_precision": 0.679,
-  "base_recall": 0.655
+  "model_mae": 1.516,
+  "base_mae": 1.554,
+  "model_precision": 0.738,
+  "model_recall": 0.731,
+  "base_precision": 0.733,
+  "base_recall": 0.731
  }
 }
