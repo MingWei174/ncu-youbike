@@ -100,6 +100,16 @@ def report(d, shortage):
     for name, s in (("模型", m), ("基準（車數不變）", b)):
         lines.append(f"| {name} | {s['MAE']:.2f} | {s['缺車判斷正確率']:.1%} | {s['recall']:.2f} | "
                      f"{s['precision']:.2f} | {s['漏報']} | {s['誤報']} |")
+    if "模型訓練時間" in d.columns and d["模型訓練時間"].nunique() > 1:
+        lines += ["", "**依模型版本**（每週重訓後正式模型會換，分開看才知道各版的表現）", "",
+                  "| 模型版本（訓練時間） | 期間 | 次數 | MAE（模型／基準） | 缺車 recall（模型／基準） | 實際缺車次數 |",
+                  "|---|---|---|---|---|---|"]
+        for ver, g in d.groupby("模型訓練時間"):
+            yy = g["實際可借"].to_numpy()
+            sm, sb = _scores(yy, g["預測可借"].to_numpy(), shortage), _scores(yy, g["現在可借"].to_numpy(), shortage)
+            rec = "—" if np.isnan(sm["recall"]) else f"{sm['recall']:.2f}／{sb['recall']:.2f}"
+            lines.append(f"| {ver} | {g['資料時間'].min()} – {g['資料時間'].max()} | {len(g)} | "
+                         f"{sm['MAE']:.2f}／{sb['MAE']:.2f} | {rec} | {int((yy <= shortage).sum())} |")
     lines += ["", "**各站（模型／基準）**", "", "| 站名 | 次數 | MAE | 缺車 recall | 實際缺車次數 |", "|---|---|---|---|---|"]
     for sna, g in d.groupby("站名"):
         yy = g["實際可借"].to_numpy()
