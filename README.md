@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="ridewise_ncu_logo_white.png">
-    <img src="ridewise_ncu_logo.png" alt="RideWise NCU logo" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="figures/ridewise_ncu_logo_white.png">
+    <img src="figures/ridewise_ncu_logo.png" alt="RideWise NCU logo" width="520">
   </picture>
 </p>
 
@@ -235,6 +235,29 @@ python weather.py --once                     # 測試雨量收集（需先設定
 
 正式設定（`HORIZON`、`SHORTAGE`、`CLASS_STARTS`）寫在 `train.py` 最上方。修改後提交並同步，GitHub 會自動用新設定重訓；也可以到 Actions 按「立即重新訓練」。
 
+## 檔案說明
+
+| 類別 | 檔案 | 用途 |
+|---|---|---|
+| 雲端自動執行（GitHub Actions 每 10 分鐘） | `collector.py` | 抓 YouBike 即時資料存進 `data/` |
+| | `weather.py` | 抓中央氣象署雨量 |
+| | `train.py` | 訓練、預測（每 7 天自動重訓，贏過基準才換模型） |
+| | `notify.py` | 判斷缺車／滿柱並寄預警信（Power Automate） |
+| | `web.py` | 產生手機網頁資料與 Copilot 用的 `copilot_data.xlsx` |
+| | `live_eval.py` | 記錄每次預測，事後對照實際車數 |
+| 本機分析與實驗 | `analyze.py` | 缺車比例、使用量、實際 vs 預測對照圖 |
+| | `experiments.py`、`experiments_ml.py` | 特徵實驗（v1–v5）、交叉驗證與模型比較 |
+| | `compare_models.py` | 重訓後比較新舊正式模型 |
+| | `field_tests.py` | 統計實地驗證（`field_tests.csv`） |
+| | `survey.py` | 統計需求問卷（原始問卷不上傳） |
+| | `nearby.py` | 找周邊站，輸出 `周邊站清單.xlsx` |
+| 自動產生（不要手動改） | `model.txt`、`model_meta.json`、`predictions.xlsx`、`copilot_data.xlsx`、`alert_log.json`、`docs/predictions.json`、`data/` | 由 GitHub Actions 寫入 |
+| 設定與說明 | `calendar.csv`、`copilot_instructions.md`、`requirements.txt` | 學校行事曆、小幫手指示、套件清單 |
+| 資料夾 | `docs/` | 手機查詢網頁（GitHub Pages） |
+| | `figures/` | README 與簡報用的圖 |
+| | `field_tests_image/`、`evidence/` | 實地驗證照片、官方 App 截圖 |
+| 實驗紀錄 | `experiments.md`、`experiments.csv` | 實驗結果與選擇理由 |
+
 ## GitHub Actions
 
 | Workflow | 用途 |
@@ -285,7 +308,7 @@ python weather.py --once                     # 測試雨量收集（需先設定
 
 | 成員 | GitHub | 已完成 | 進行中／預計 |
 |---|---|---|---|
-| 113403547 張茗崴  （組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`）、自動預測與 Power Automate 通知（`notify.py`）、雨量特徵（`weather.py`）、實驗程式（`experiments.py`）、缺車比例與預測對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、README、手機查詢網頁（`web.py`、`docs/index.html`，GitHub Pages）、通知改為只在狀況改變時發送（即將／持續缺車與滿柱）、上線預測紀錄與對照（`live_eval.py`） | 執行實驗 v1–v5 並選定正式設定、整合簡報、一起錄製與剪輯 Demo 影片、決賽問答準備 |
-| 113403056 蔡博宇 | benson12241224 | 還車滿柱預警（`train.py` 預測空位與滿柱預警、`notify.py` 通知同時列出缺車與滿柱）、Copilot Chat 小幫手指示與 10 題測試題（`copilot_instructions.md`） | 正式模型產出後執行小幫手測試 C（10 題，目標答對 ≥ 8 題）、 一起錄製與剪輯 60 秒 Demo 影片 、決賽問答準備 |
-| 113403032 吳絃紘 | cool804 | 行事曆特徵（`calendar.csv`、`train.py` 加入放假與考試週特徵）、問卷分析程式（`survey.py`）、Forms 問卷建立與發放 | 行事曆特徵實驗結果寫入 `experiments.md`、問卷截止後（11/30）用正式資料統計並產出圖表 、 一起錄製與剪輯 60 秒 Demo 影片 、決賽問答準備 |
-| 113403541 劉亮廷 | Leon159892 | 使用量分析（`analyze.py usage`，估計借出台數與星期 × 小時熱力圖）、實地驗證計算程式（`field_tests.py`） | 實地驗證（11/25–11/27，平日中午與傍晚）、 一起錄製與剪輯 60 秒 Demo 影片 、決賽問答準備 |
+| 113403547 張茗崴<br>（組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`，預測增減、保護機制、重訓失敗隔 24 小時再試）、Power Automate 通知（`notify.py`，即將／持續缺車與滿柱）、雨量特徵（`weather.py`）、手機查詢網頁（`web.py`、`docs/index.html`）、上線預測紀錄（`live_eval.py`）、實驗程式（`experiments.py`、`experiments_ml.py` 交叉驗證與模型比較）、新舊模型比較（`compare_models.py`）、缺車比例與對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、11/27 實地驗證、需求問卷統計與週五缺車分析、作品命名與 logo、Demo 封面、README（含檔案說明與 repo 整理）、提案簡報（PowerPoint） | Demo 影片剪輯與旁白、簡報定稿、第二輪試用（12/1–12/3）、12/2 上線紀錄與新舊模型比較、12/4 交件（Release v1.0-初審）、決賽問答準備 |
+| 113403056 蔡博宇 | benson12241224 | 還車滿柱預警（`train.py` 預測空位與滿柱預警、`notify.py` 同時列出缺車與滿柱）、Copilot Chat 小幫手指示與 10 題測試題（`copilot_instructions.md`）、小幫手測試 C（改用 8 站精簡檔後 10／10） | Demo 影片錄製與剪輯、決賽問答準備 |
+| 113403032 吳絃紘 | cool804 | 行事曆特徵（`calendar.csv`、`train.py` 放假與考試週特徵）、Forms 需求問卷建立與發放（65 份）、問卷分析程式（`survey.py`，含「其他」原因歸類與圖表修正）、實驗紀錄（`experiments.md`） | Demo 影片錄製與剪輯、決賽問答準備 |
+| 113403541 劉亮廷 | Leon159892 | 使用量分析（`analyze.py usage`，估計借出台數與星期 × 小時熱力圖）、實地驗證計算程式（`field_tests.py`）、實地驗證（11/25–11/26） | Demo 影片錄製與剪輯、決賽問答準備 |
