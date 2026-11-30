@@ -108,13 +108,16 @@ def find_columns(df):
     return found
 
 
-def count_options(series, order=None):
-    """複選題：每個選項被勾幾次（依 order 排序）"""
+def count_options(series, order=None, other=None):
+    """複選題：每個選項被勾幾次（依 order 排序）。
+    other="其他"：Forms 的「其他」會匯出成填答者自己打的文字，這些都算進「其他」"""
+    order = [norm(o) for o in (order or [])]
     counts = {}
     for v in series:
         for opt in split_multi(v):
+            if other and opt not in order:
+                opt = norm(other)
             counts[opt] = counts.get(opt, 0) + 1
-    order = [norm(o) for o in (order or [])]
     # 沒人勾的選項也列出來（次數 0），圖才完整；問卷外的選項排在後面
     keys = order + sorted(k for k in counts if k not in order)
     return {k: counts.get(k, 0) for k in keys}
@@ -149,7 +152,9 @@ def stats(df, c):
 
     # 非騎乘者：第 8 題原因
     reasons = non[c["原因"]][~non[c["原因"]].map(is_blank).astype(bool)]
-    s["原因"] = count_options(reasons, REASON_OPTIONS)
+    s["原因"] = count_options(reasons, REASON_OPTIONS, other="其他")
+    known = {norm(o) for o in REASON_OPTIONS}
+    s["其他文字"] = [o for v in reasons for o in split_multi(v) if o not in known]
     s["原因_d"] = len(reasons)
 
     # 潛在新騎乘者：非騎乘者勾「常借不到車或還不了車」且第 9 題 ≥ 4 星
@@ -185,6 +190,8 @@ def print_stats(s, title):
     print(f"  沒騎的原因（複選，{s['原因_d']} 人回答）：")
     for k, v in s["原因"].items():
         print(f"    {k}：{pct(v, s['原因_d'])}")
+    for t in s["其他文字"]:
+        print(f"      └ 其他：{t}")
     print(f"  勾「不知道站在哪裡」：{pct(s['不知道站_n'], s['原因_d'])}")
     print(f"  潛在新騎乘者（勾缺車且第 9 題 ≥ 4 星）：{s['潛在新騎乘者']} 人")
     print("【第 9 題：會不會使用預測（1–5 星）】")
