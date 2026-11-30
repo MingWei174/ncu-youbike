@@ -38,6 +38,8 @@ ON_GITHUB = bool(os.environ.get("GITHUB_ACTIONS"))
 # 正式模型（GitHub 訓練、會上傳）vs 本機實驗模型（不上傳）
 MODEL = os.path.join(HERE, "model.txt")
 META = os.path.join(HERE, "model_meta.json")
+# 重訓沒贏過基準時記下時間，隔 RETRY_HOURS 小時才再試（避免每 10 分鐘重訓一次）
+ATTEMPT = os.path.join(HERE, "retrain_attempt.json")
 LOCAL_MODEL = os.path.join(HERE, "model_local.txt")
 LOCAL_META = os.path.join(HERE, "model_meta_local.json")
 
@@ -49,6 +51,7 @@ CLASS_STARTS = ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "
 
 MIN_DAYS = 7            # 資料至少幾天才自動訓練
 RETRAIN_DAYS = 7        # 正式模型超過幾天自動重訓
+RETRY_HOURS = 24        # 自動重訓沒贏過基準時，隔幾小時再試
 STEP = "10min"          # 重新取樣的時間格
 NOTIFY_GAP_MIN = 60     # 「即將缺車／滿柱」：同一站多久內不重複通知（分鐘）
 REMIND_GAP_MIN = 180    # 「持續缺車／滿柱」（現在就已經沒車／沒位）：多久才再提醒一次（分鐘）
@@ -182,12 +185,24 @@ def need_auto_retrain():
         return True, "還沒有正式模型"
     trained = datetime.fromisoformat(meta.get("trained_at", "2000-01-01T00:00:00"))
     age = (datetime.now() - trained).days
+    reason = None
     if age >= RETRAIN_DAYS:
-        return True, f"正式模型已經 {age} 天"
-    if (meta.get("horizon") != HORIZON or meta.get("shortage") != SHORTAGE
+        reason = f"正式模型已經 {age} 天"
+    elif (meta.get("horizon") != HORIZON or meta.get("shortage") != SHORTAGE
             or meta.get("class_starts") != CLASS_STARTS or meta.get("features") != FEATURES or meta.get("target") != TARGET):
-        return True, "train.py 的正式設定或特徵改了"
-    return False, f"正式模型才 {age} 天，還不用重訓"
+        reason = "train.py 的正式設定或特徵改了"
+    if reason is None:
+        return False, f"正式模型才 {age} 天，還不用重訓"
+    # 上次重訓沒贏過基準：隔 RETRY_HOURS 小時再試
+    try:
+        with open(ATTEMPT, encoding="utf-8") as f:
+            last = datetime.fromisoformat(json.load(f)["failed_at"])
+        hours = (datetime.now() - last).total_seconds() / 3600
+        if hours < RETRY_HOURS:
+            return False, f"{reason}，但 {last:%m/%d %H:%M} 重訓沒贏過基準，{RETRY_HOURS} 小時後再試（還有 {RETRY_HOURS - hours:.1f} 小時）"
+    except (OSError, ValueError, KeyError):
+        pass
+    return True, reason
 
 
 def train(horizon, shortage, official, features=None, quiet=False):
@@ -246,6 +261,11 @@ def train(horizon, shortage, official, features=None, quiet=False):
             print("\n⚠️ 新模型沒有贏過基準，但目前還沒有正式模型：依 FIRST_MODEL_ANYWAY 先存下來讓系統運作。")
         elif not beat:
             print("\n⚠️ 新模型沒有贏過基準（缺車 recall 要更高、MAE 不能更差），保留原本的正式模型。")
+            with open(ATTEMPT, "w", encoding="utf-8") as f:
+                json.dump({"failed_at": datetime.now().isoformat(timespec="seconds"),
+                           "model_mae": round(m_mae, 3), "base_mae": round(b_mae, 3),
+                           "model_recall": round(mr, 3), "base_recall": round(br, 3)}, f, ensure_ascii=False, indent=1)
+            print(f"   已記錄在 {os.path.basename(ATTEMPT)}，{RETRY_HOURS} 小時後才會再自動重訓。")
             return False
         model_path, meta_path = MODEL, META
     else:
@@ -257,6 +277,8 @@ def train(horizon, shortage, official, features=None, quiet=False):
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print(f"\n模型已存：{os.path.basename(model_path)}" + ("（正式模型）" if official else "（本機實驗，不會上傳）"))
+    if official and os.path.exists(ATTEMPT):
+        os.remove(ATTEMPT)   # 換上新模型了，清掉失敗紀錄
     return True
 
 
