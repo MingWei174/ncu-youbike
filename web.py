@@ -1,5 +1,5 @@
 """
-手機查詢網頁的資料：把最新預測寫成 docs/predictions.json；另外寫 copilot_data.xlsx（給 Copilot Chat 小幫手上傳）
+手機查詢網頁的資料：把最新預測寫成 docs/predictions.json；另外寫 copilot_data.xlsx（給 Copilot Chat 缺車預警助理上傳）
 
 網頁本身是 docs/index.html（固定不變），打開時會讀這個 JSON。
 GitHub Actions 每 10 分鐘跑 notify.py 時會順便呼叫 write_web()，再把 docs/ 一起推上 GitHub。
@@ -60,7 +60,7 @@ def write_web(out):
     # 留下校內站和 NEAR_KM 公里內的校外站；校內站排前面，其餘依距離排序
     d = d[d["campus"] | (d["km"] <= NEAR_KM)].sort_values(["campus", "km"], ascending=[False, True])
 
-    # 給 Copilot Chat 小幫手的精簡預測檔：只有中大三站和周邊站（原本 200 多站容易讀錯、編數字）
+    # 給 Copilot Chat 缺車預警助理的精簡預測檔：只有中大三站和周邊站（原本 200 多站容易讀錯、編數字）
     cols = ["站點代號", "站名", "資料時間", "現在可借", pred_col, "缺車預警", "預測空位", "滿柱預警"]
     d[[c for c in cols if c in d.columns]].to_excel(COPILOT, index=False)
 
@@ -88,7 +88,7 @@ def write_web(out):
             "model_trained": str(meta.get("trained_at", ""))[:16].replace("T", " "),
             "stations": stations,
         }, f, ensure_ascii=False, indent=1)
-    print(f"已輸出手機網頁資料 docs/predictions.json、小幫手資料 copilot_data.xlsx（{len(stations)} 站）")
+    print(f"已輸出手機網頁資料 docs/predictions.json、缺車預警助理資料 copilot_data.xlsx（{len(stations)} 站）")
 
 
 if __name__ == "__main__":

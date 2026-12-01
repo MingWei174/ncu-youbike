@@ -1,7 +1,7 @@
 """
 自動預測 + 缺車通知（給 GitHub Actions 每 10 分鐘執行，也可以在本機測試）
 
-流程：讀最新資料 → 用 model.txt 預測 30 分鐘後車數與空位 → 輸出 predictions.xlsx（給 Copilot Chat 小幫手）與 docs/predictions.json（給手機查詢網頁）
+流程：讀最新資料 → 用 model.txt 預測 30 分鐘後車數與空位 → 輸出 predictions.xlsx（給 Copilot Chat 缺車預警助理）與 docs/predictions.json（給手機查詢網頁）
       → 有站預測缺車或滿柱（「要通知」或「要通知滿柱」）就呼叫 Power Automate 的 webhook
 
 用法：

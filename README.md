@@ -69,7 +69,7 @@ Microsoft × NCU AI 創新應用主題挑戰賽（AI for Better Campus & Life）
 | 預測方式 | 用**前一小時**的租借情況推估 | 用持續累積的歷史資料訓練**機器學習模型**，並與「不變」基準比較、量化準確度 |
 | 預測內容 | 熱門站點的等車時間 | 30 分鐘後的可借車數與缺車預警 |
 | 校園情境 | 一般使用者 | 加入**中大上課節次**特徵，針對早八與下課尖峰 |
-| 使用方式 | 使用者主動打開 App 查詢 | 預計缺車時**主動通知**，並由 Copilot 小幫手建議替代方案 |
+| 使用方式 | 使用者主動打開 App 查詢 | 預計缺車時**主動通知**，並由 Copilot Chat 缺車預警助理建議替代方案 |
 | 運作方式 | App | 雲端全自動：收資料、重訓、預測、通知都不需人工 |
 
 「預測車況」本身不是新點子，本作品的重點是**把預測轉成可以行動的決策建議，並主動送到學生手上**。
@@ -94,7 +94,7 @@ Microsoft × NCU AI 創新應用主題挑戰賽（AI for Better Campus & Life）
 | 每週自動重訓 | 模型滿 7 天自動重訓；新模型要贏過基準（車數不變）才上線，沒贏就保留舊模型、隔 24 小時再試 | `train.py --auto` |
 | 缺車／滿柱預警信 | 預測缺車或滿柱時由 Power Automate 寄信；狀況改變才通知，06:30–22:00 才發 | `notify.py`、Power Automate |
 | 手機查詢網頁 | 不用登入、不用安裝，顯示中大三站與周邊站的現在車數、30 分鐘後預測，缺車時建議最近有車的站 | `web.py`、`docs/index.html`、GitHub Pages |
-| Copilot Chat 小幫手 | 上傳預測檔後，用自然語言問「依仁堂 30 分鐘後有車嗎？」，回答並建議替代方案 | `copilot_instructions.md`、`copilot_data.xlsx` |
+| Copilot Chat 缺車預警助理 | 上傳預測檔後，用自然語言問「依仁堂 30 分鐘後有車嗎？」，回答並建議替代方案 | `copilot_instructions.md`、`copilot_data.xlsx` |
 | 上線表現自動對照 | 每次實際發出的預測都記錄下來，30 分鐘後和真正的車數比對 | `live_eval.py` |
 
 ## 使用流程
@@ -109,7 +109,7 @@ Microsoft × NCU AI 創新應用主題挑戰賽（AI for Better Campus & Life）
 
 **系統（每 10 分鐘自動執行，不需要人操作）**
 
-收集車數與雨量 → 檢查是否需要重訓 → 預測 30 分鐘後車數 → 更新手機網頁與小幫手資料 → 判斷是否要發預警信 → 記錄這次預測，供之後對照。
+收集車數與雨量 → 檢查是否需要重訓 → 預測 30 分鐘後車數 → 更新手機網頁與缺車預警助理資料 → 判斷是否要發預警信 → 記錄這次預測，供之後對照。
 
 ## 系統架構
 
@@ -126,7 +126,7 @@ flowchart LR
     F --> G[(predictions.xlsx)]
     F -->|中大站點預測缺車| H[Power Automate<br/>webhook]
     H --> I[Email 缺車預警]
-    G --> J[Copilot Chat<br/>通勤小幫手]
+    G --> J[Copilot Chat<br/>缺車預警助理]
     F --> K[(docs/predictions.json)]
     K --> L[GitHub Pages<br/>手機查詢網頁]
 ```
@@ -141,7 +141,7 @@ flowchart LR
 | 預測與通知 | `notify.py` | GitHub 自動，每 10 分鐘 |
 | 缺車通知 | Power Automate（收到 Teams webhook 要求時 → 傳送電子郵件） | 自動 |
 | 手機查詢網頁 | `web.py`（寫 `docs/predictions.json`）、`docs/index.html` | GitHub 自動，每 10 分鐘；用 GitHub Pages 發布 |
-| 對話小幫手 | Microsoft 365 Copilot Chat，上傳 `copilot_data.xlsx`（GitHub 每 10 分鐘由 `web.py` 自動產生，只有中大三站和周邊 5 站）與 `周邊站清單.xlsx`，並貼上 `copilot_instructions.md` 的指示 | Demo 前同步後手動上傳最新的 `copilot_data.xlsx`；測試 C：第一次 8／10，改用精簡檔後重測 10／10 |
+| 缺車預警助理 | Microsoft 365 Copilot Chat，上傳 `copilot_data.xlsx`（GitHub 每 10 分鐘由 `web.py` 自動產生，只有中大三站和周邊 5 站）與 `周邊站清單.xlsx`，並貼上 `copilot_instructions.md` 的指示 | Demo 前同步後手動上傳最新的 `copilot_data.xlsx`；測試 C：第一次 8／10，改用精簡檔後重測 10／10 |
 | 上線預測紀錄 | `live_eval.py`（寫 `data/pred_log_日期.csv`） | GitHub 自動，每 10 分鐘記下中大站點實際發出的預測；`python live_eval.py` 手動對照 |
 | 本機實驗 | `experiments.py`（一次跑完 v1–v5）或 `train.py --horizon … --shortage …` | 手動；結果寫進 `experiments.md`，不會動到正式模型 |
 | 簡報素材 | `analyze.py`、`nearby.py` | 手動 |
@@ -282,7 +282,7 @@ python weather.py --once                     # 測試雨量收集（需先設定
 | | `survey.py` | 統計需求問卷（原始問卷不上傳） |
 | | `nearby.py` | 找周邊站，輸出 `周邊站清單.xlsx` |
 | 自動產生（不要手動改） | `model.txt`、`model_meta.json`、`predictions.xlsx`、`copilot_data.xlsx`、`alert_log.json`、`docs/predictions.json`、`data/` | 由 GitHub Actions 寫入 |
-| 設定與說明 | `calendar.csv`、`copilot_instructions.md`、`requirements.txt` | 學校行事曆、小幫手指示、套件清單 |
+| 設定與說明 | `calendar.csv`、`copilot_instructions.md`、`requirements.txt` | 學校行事曆、缺車預警助理指示、套件清單 |
 | 資料夾 | `docs/` | 手機查詢網頁（GitHub Pages） |
 | | `figures/` | README 與簡報用的圖 |
 | | `field_tests_image/`、`evidence/` | 實地驗證照片、官方 App 截圖 |
@@ -323,14 +323,14 @@ python weather.py --once                     # 測試雨量收集（需先設定
 
 - 模型只能預測約 30 分鐘後，無法預測隔天或更遠的時間。
 - 雨量資料較晚開始收集，雨天樣本累積前，雨量特徵的效果有限。
-- Copilot Chat 小幫手的資料需要手動上傳（學校帳號沒有 Copilot Studio 授權）；日常查詢請用手機查詢網頁。
+- Copilot Chat 缺車預警助理的資料需要手動上傳（學校帳號沒有 Copilot Studio 授權）；日常查詢請用手機查詢網頁。
 - 預測可能有誤差，通知中會提醒使用者以現場為準。
 - 預警信的訂閱目前要人工設定：收件人由組長手動加進 Power Automate 流程，人數一多就無法負荷，使用者也不能自己選站或退訂。下一步規劃用 Microsoft Forms 讓使用者自己填信箱、勾選常用站點，由 Power Automate 自動寫進名單，寄信時依站點篩選收件人，信末附退訂連結。
 - 目前只有約兩週資料、兩個週五（11/30 重訓已納入），模型大多預測「車數不變」，和基準差距很小，尚未學會週五傍晚大量缺車的模式；每週自動重訓會加入新資料，下一步考慮改用分類模型直接預測「會不會缺車」。
 
 ## 製作工具
 
-- **作品使用**：Power Automate（預警信）、Microsoft 365 Copilot Chat（小幫手）、Excel（`copilot_data.xlsx`）、GitHub Actions（自動收資料、訓練、預測）與 GitHub Pages（手機查詢網頁）。
+- **作品使用**：Power Automate（預警信）、Microsoft 365 Copilot Chat（缺車預警助理）、Excel（`copilot_data.xlsx`）、GitHub Actions（自動收資料、訓練、預測）與 GitHub Pages（手機查詢網頁）。
 - **程式**：Python（LightGBM、scikit-learn、pandas、matplotlib），以 VS Code 開發。
 - **問卷**：Microsoft Forms（需求問卷、試用回饋問卷）。
 - **製作過程**：Demo 影片主要以 Capcut 剪輯，Microsoft Clipchamp 輔助剪輯；程式撰寫、文件整理與 logo 設計有使用 AI 助理（Claude、Gemini、ChatGPT）協助，內容與數據皆由組員確認。
@@ -342,6 +342,6 @@ python weather.py --once                     # 測試雨量收集（需先設定
 | 成員 | GitHub | 已完成 | 進行中／預計 |
 |---|---|---|---|
 | 113403547 張茗崴<br>（組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`，預測增減、保護機制、重訓失敗隔 24 小時再試）、Power Automate 通知（`notify.py`，即將／持續缺車與滿柱）、雨量特徵（`weather.py`）、手機查詢網頁（`web.py`、`docs/index.html`）、上線預測紀錄（`live_eval.py`）、實驗程式（`experiments.py`、`experiments_ml.py` 交叉驗證與模型比較）、新舊模型比較（`compare_models.py`）、缺車比例與對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、11/27 實地驗證、需求問卷統計與週五缺車分析、作品命名與 logo、Demo 封面、README（含檔案說明與 repo 整理）、提案簡報（PowerPoint） | Demo 影片剪輯與旁白、簡報定稿、第二輪試用（12/1–12/3）、12/2 上線紀錄與新舊模型比較、12/4 交件（Release v1.0-初審）、決賽問答準備 |
-| 113403056 蔡博宇 | benson12241224 | 還車滿柱預警（`train.py` 預測空位與滿柱預警、`notify.py` 同時列出缺車與滿柱）、Copilot Chat 小幫手指示與 10 題測試題（`copilot_instructions.md`）、小幫手測試 C（改用 8 站精簡檔後 10／10） | Demo 影片錄製與剪輯、決賽問答準備 |
+| 113403056 蔡博宇 | benson12241224 | 還車滿柱預警（`train.py` 預測空位與滿柱預警、`notify.py` 同時列出缺車與滿柱）、Copilot Chat 缺車預警助理指示與 10 題測試題（`copilot_instructions.md`）、缺車預警助理測試 C（改用 8 站精簡檔後 10／10） | Demo 影片錄製與剪輯、決賽問答準備 |
 | 113403032 吳絃紘 | cool804 | 行事曆特徵（`calendar.csv`、`train.py` 放假與考試週特徵）、Forms 需求問卷建立與發放（65 份）、問卷分析程式（`survey.py`，含「其他」原因歸類與圖表修正）、實驗紀錄（`experiments.md`） | Demo 影片錄製與剪輯、決賽問答準備 |
 | 113403541 劉亮廷 | Leon159892 | 使用量分析（`analyze.py usage`，估計借出台數與星期 × 小時熱力圖）、實地驗證計算程式（`field_tests.py`）、實地驗證（11/25–11/26） | Demo 影片錄製與剪輯、決賽問答準備 |
