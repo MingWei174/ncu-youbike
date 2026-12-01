@@ -65,6 +65,32 @@ Microsoft × NCU AI 創新應用主題挑戰賽（AI for Better Campus & Life）
 | 只告訴你這站有幾台 | 建議**提早出門、改去附近的站或改搭公車** |
 | 一般時段資料 | 模型特徵放進**中大的上課節次**，專門針對校園通勤尖峰 |
 
+## 主要功能
+
+| 功能 | 說明 | 程式／工具 |
+|---|---|---|
+| 自動收集資料 | 每 10 分鐘收集中壢區、平鎮區所有 YouBike 站的車數，以及中大附近雨量站的雨量 | `collector.py`、`weather.py`、GitHub Actions |
+| AI 預測 30 分鐘後車數 | LightGBM 預測各站 30 分鐘後的可借車數與空位，判斷是否缺車或滿柱 | `train.py` |
+| 每週自動重訓 | 模型滿 7 天自動重訓；新模型要贏過基準（車數不變）才上線，沒贏就保留舊模型、隔 24 小時再試 | `train.py --auto` |
+| 缺車／滿柱預警信 | 預測缺車或滿柱時由 Power Automate 寄信；狀況改變才通知，06:30–22:00 才發 | `notify.py`、Power Automate |
+| 手機查詢網頁 | 不用登入、不用安裝，顯示中大三站與周邊站的現在車數、30 分鐘後預測，缺車時建議最近有車的站 | `web.py`、`docs/index.html`、GitHub Pages |
+| Copilot Chat 小幫手 | 上傳預測檔後，用自然語言問「依仁堂 30 分鐘後有車嗎？」，回答並建議替代方案 | `copilot_instructions.md`、`copilot_data.xlsx` |
+| 上線表現自動對照 | 每次實際發出的預測都記錄下來，30 分鐘後和真正的車數比對 | `live_eval.py` |
+
+## 使用流程
+
+**學生（使用者）**
+
+1. 用手機開啟查詢網頁 [mingwei174.github.io/ncu-youbike](https://mingwei174.github.io/ncu-youbike/)，可以「加入主畫面」像 App 一樣使用。
+2. 出門前看常用站的「30 分鐘後預測可借」：有車就照常出門；顯示缺車時，依網頁建議提早出門、改去附近有車的站，或改搭公車。
+3. 訂閱預警信的使用者，在常用站預計缺車或滿柱時會收到 Email，不用自己查。
+4. 想用對話方式查詢時，在 Microsoft 365 Copilot Chat 上傳 `copilot_data.xlsx` 並貼上 `copilot_instructions.md` 的指示，就能直接問問題。
+5. 預測可能有誤差，請以現場為準。
+
+**系統（每 10 分鐘自動執行，不需要人操作）**
+
+收集車數與雨量 → 檢查是否需要重訓 → 預測 30 分鐘後車數 → 更新手機網頁與小幫手資料 → 判斷是否要發預警信 → 記錄這次預測，供之後對照。
+
 ## 系統架構
 
 ```mermaid
@@ -278,6 +304,8 @@ python weather.py --once                     # 測試雨量收集（需先設定
 | `CWA_API_KEY` | 中央氣象署資料開放平台的授權碼（免費註冊取得） |
 
 沒有設定 `CWA_API_KEY` 時，系統會略過雨量、照常運作。
+
+**關於 commit 紀錄**：訊息以 `data` 開頭的 commit（例如 `data 12/01 18:20`）是 GitHub Actions 每 10 分鐘自動收集資料、存回的紀錄，不是人工提交；組員的開發紀錄是其他非 `data` 開頭的 commit。
 
 ### 手機查詢網頁（GitHub Pages）
 
