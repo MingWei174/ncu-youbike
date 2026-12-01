@@ -11,6 +11,7 @@ from datetime import datetime
 
 import train
 
+# 要比較的設定：(名稱, 說明, 傳給 train.train 的參數)；v1 是正式設定，其他每次只改一個條件
 EXPERIMENTS = [
     ("v1", "正式設定（含雨量）", dict()),
     ("v2", "預測 60 分鐘後", dict(horizon=60)),
@@ -21,6 +22,7 @@ EXPERIMENTS = [
 
 
 def main():
+    """依序訓練每組設定（不存模型），比較模型與基準，結果寫進 experiments.csv 和 experiments.md"""
     rows = []
     for name, desc, kw in EXPERIMENTS:
         h = kw.get("horizon", train.HORIZON)
@@ -34,6 +36,7 @@ def main():
             "MAE_模型": t["model_mae"], "MAE_基準": t["base_mae"],
             "recall_模型": t["model_recall"], "recall_基準": t["base_recall"],
             "precision_模型": t["model_precision"], "precision_基準": t["base_precision"],
+            # 和正式模型的上線門檻一樣：缺車 recall 要比基準高、MAE 不能比基準差
             "贏過基準": "是" if (t["model_recall"] > t["base_recall"] and t["model_mae"] <= t["base_mae"]) else "否",
             "最重要特徵": "、".join(m["top_features"][:3]),
         })
@@ -45,6 +48,7 @@ def main():
         w.writeheader()
         w.writerows(rows)
 
+    # 再跑一次正式設定，只為了取得資料期間與筆數寫進報告
     meta = train.train(train.HORIZON, train.SHORTAGE, official=False, quiet=True)
     lines = [f"\n## 實驗結果（{datetime.now():%Y-%m-%d %H:%M}）\n",
              f"資料期間 {meta['data_from']}–{meta['data_to']}，訓練 {meta['rows_train']} 筆、測試 {meta['rows_test']} 筆，"

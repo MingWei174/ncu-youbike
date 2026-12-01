@@ -69,6 +69,7 @@ def num(x):
 
 
 def coords(st):
+    """取測站的經緯度（優先用 WGS84 座標）"""
     cs = walk(st, "Coordinates")
     if isinstance(cs, list) and cs:
         wgs = [c for c in cs if "WGS84" in str(c.get("CoordinateName", ""))] or cs
@@ -77,6 +78,7 @@ def coords(st):
 
 
 def km(a, b):
+    """兩個經緯度之間的直線距離（公里），用 haversine 公式"""
     p = math.pi / 180
     h = (math.sin((b[0] - a[0]) * p / 2) ** 2
          + math.cos(a[0] * p) * math.cos(b[0] * p) * math.sin((b[1] - a[1]) * p / 2) ** 2)
@@ -92,6 +94,7 @@ def rain(st, period):
 
 
 def fetch(key):
+    """抓所有自動雨量站，回傳離中大最近、而且雨量有數值的測站和距離（公里）"""
     r = requests.get(URL, params={"Authorization": key, "format": "JSON"}, timeout=30)
     r.raise_for_status()
     stations = find_stations(r.json())
@@ -111,6 +114,7 @@ def fetch(key):
 
 
 def main():
+    """抓一次雨量，附加到 data/weather_日期.csv；沒有設定授權碼就略過"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--debug", action="store_true")

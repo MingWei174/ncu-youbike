@@ -23,6 +23,7 @@ import train
 
 
 def git(*args):
+    """在專案資料夾執行 git 指令並回傳輸出（用來讀舊版的模型檔）"""
     return subprocess.run(["git", *args], cwd=train.HERE, capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout
 
@@ -48,12 +49,14 @@ def previous_rev():
 
 
 def score(y, p, shortage):
+    """回傳 (MAE, 缺車 precision, 缺車 recall)；可借 ≤ shortage 視為缺車"""
     yc, pc = (y <= shortage).astype(int), (p <= shortage).astype(int)
     return (float(np.abs(p - y).mean()),
             precision_score(yc, pc, zero_division=0), recall_score(yc, pc, zero_division=0))
 
 
 def main():
+    """載入新舊模型，用兩者都沒看過的日子評估，印出（並可附加到檔案）比較表"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--old", default=None, help="舊模型的 git 版本（預設自動找上一版）")
     ap.add_argument("--date", nargs="*", default=None, help="評估日期 YYYY-MM-DD（預設：新模型沒看過的所有日子）")
@@ -68,6 +71,7 @@ def main():
         raise SystemExit("新舊是同一個模型，沒東西可比。")
     shortage = new_m["shortage"]
 
+    # 做特徵，去掉缺少歷史車數或還沒有實際結果的資料；只評估 06:00 之後
     g = train.add_features(train.load(), new_m["horizon"] // 10).dropna(subset=["sbi_lag6", "target"])
     g = g[g["t"].dt.hour >= 6]
     if a.date:
@@ -85,6 +89,7 @@ def main():
         for name, b, m in [(f"舊模型（{old_m['trained_at'][:10]}）", old_b, old_m),
                            (f"新模型（{new_m['trained_at'][:10]}）", new_b, new_m)]:
             x = sub.copy()
+            # 站點類別要照該模型訓練時的順序，站點代號才不會對錯
             x["station"] = pd.Categorical(x["sno"], categories=m["categories"])
             res[name] = score(sub["target"].to_numpy(), train.model_predict(b, m, x), shortage)
         rows.append((label, len(sub), res))

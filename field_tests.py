@@ -45,6 +45,7 @@ def to_bool(s):
 
 
 def load(path):
+    """讀 field_tests.csv：檢查必要欄位、統一站名，把數字和「是／否」欄位轉成可計算的格式"""
     if not os.path.exists(path):
         raise SystemExit(f"找不到 {path}")
     df = pd.read_csv(path, encoding="utf-8-sig", dtype=str).fillna("")
@@ -80,6 +81,7 @@ def stats(d):
 
 
 def report(path):
+    """印出實地驗證報告：預測 vs 實際明細、整體統計、依站點統計"""
     df = load(path)
     print(f"資料來源：{os.path.basename(path)}")
     if df.empty:

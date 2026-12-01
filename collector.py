@@ -69,6 +69,7 @@ def find_records(obj):
 
 
 def normalize(rec):
+    """把一個站的原始資料轉成統一欄位（見 ALIASES）；車數轉成整數，讀不到就留空"""
     row = {}
     for key, names in ALIASES.items():
         row[key] = next((rec[n] for n in names if n in rec), "")
@@ -81,6 +82,7 @@ def normalize(rec):
 
 
 def fetch(url):
+    """呼叫 YouBike API，回傳整理好的站點清單"""
     r = requests.get(url, timeout=30, headers={"User-Agent": "NCU-student-project"})
     r.raise_for_status()
     records = find_records(r.json())
@@ -107,6 +109,9 @@ def check_fresh(rows):
 
 
 def save(rows, area=None, keywords=None, daily=False):
+    """把這一輪資料附加到 CSV，回傳（抓取時間, 實際存下的站）。
+    area：只留某些行政區；keywords：只留站名含關鍵字的站；daily=True：每天存一個檔（GitHub 上用）
+    """
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     out = OUT.replace("snapshots.csv", f"snapshots_{now[:10]}.csv") if daily else OUT
     if area:
@@ -126,6 +131,7 @@ def save(rows, area=None, keywords=None, daily=False):
 
 
 def main():
+    """命令列入口：--once 抓一次就結束；否則每 --every 分鐘抓一次，出錯也繼續"""
     p = argparse.ArgumentParser()
     p.add_argument("--once", action="store_true")
     p.add_argument("--every", type=float, default=5, help="間隔分鐘")

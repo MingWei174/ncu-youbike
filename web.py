@@ -25,6 +25,7 @@ NEAR_KM = 1.5           # 校外站只列出離校內站這麼近的
 
 
 def _km(lat1, lng1, lat2, lng2):
+    """兩個經緯度之間的直線距離（公里），用 haversine 公式"""
     p = math.pi / 180
     h = (math.sin((lat2 - lat1) * p / 2) ** 2
          + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lng2 - lng1) * p / 2) ** 2)
@@ -52,15 +53,18 @@ def write_web(out):
     campus = d[d["站名"].astype(str).str.contains(CAMPUS)]
     if campus.empty:
         return
+    # 每站到最近校內站的距離（校內站本身是 0）
     d["km"] = [min(_km(la, ln, c.lat, c.lng) for c in campus.itertuples())
                for la, ln in zip(d["lat"], d["lng"])]
     d["campus"] = d["站名"].astype(str).str.contains(CAMPUS)
+    # 留下校內站和 NEAR_KM 公里內的校外站；校內站排前面，其餘依距離排序
     d = d[d["campus"] | (d["km"] <= NEAR_KM)].sort_values(["campus", "km"], ascending=[False, True])
 
     # 給 Copilot Chat 小幫手的精簡預測檔：只有中大三站和周邊站（原本 200 多站容易讀錯、編數字）
     cols = ["站點代號", "站名", "資料時間", "現在可借", pred_col, "缺車預警", "預測空位", "滿柱預警"]
     d[[c for c in cols if c in d.columns]].to_excel(COPILOT, index=False)
 
+    # 網頁 docs/index.html 讀的欄位：now 現在可借、pred 預測可借、empty 預測空位、shortage／full 缺車／滿柱預警
     stations = [{
         "name": str(r["站名"]).replace("YouBike2.0_", ""),
         "campus": bool(r["campus"]),

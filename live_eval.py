@@ -55,6 +55,10 @@ def log_predictions(out, keywords=("中央大學",)):
 
 
 def _scores(y, p, shortage):
+    """算一組預測的表現。y = 實際車數、p = 預測車數；可借 ≤ shortage 視為缺車。
+    recall：實際缺車中有預警到的比例；precision：發出預警中真的缺車的比例；
+    漏報：缺車卻沒預警；誤報：預警了卻沒缺車
+    """
     yc, pc = y <= shortage, p <= shortage
     tp = int((yc & pc).sum())
     return {
@@ -68,11 +72,15 @@ def _scores(y, p, shortage):
 
 
 def evaluate():
+    """把上線預測紀錄和實際車數對起來：用（站點代號, 目標時間）合併，
+    只留目標時間已經有實際資料的預測
+    """
     files = sorted(glob.glob(LOG.format("*")))
     if not files:
         raise SystemExit("還沒有上線預測紀錄（data/pred_log_*.csv）。GitHub 跑過幾輪後同步再試。")
     log = pd.concat([pd.read_csv(f, encoding="utf-8-sig", dtype={"站點代號": str}) for f in files])
     log["目標時間"] = pd.to_datetime(log["目標時間"])
+    # 只讀涵蓋紀錄期間的資料檔，比讀全部快
     days = (log["目標時間"].max() - log["目標時間"].min()).days + 2
     actual = train.load(recent=days + 1)[["sno", "t", "sbi"]]
     actual = actual.rename(columns={"sno": "站點代號", "t": "目標時間", "sbi": "實際可借"})
@@ -85,8 +93,10 @@ def evaluate():
 
 
 def report(d, shortage):
+    """產生 Markdown 報告：整體、依模型版本、依站點，各列出模型與基準（車數不變）"""
     y = d["實際可借"].to_numpy()
     m = _scores(y, d["預測可借"].to_numpy(), shortage)
+    # 基準 = 用「現在可借」當 30 分鐘後的預測（等於只看 App 的即時車數）
     b = _scores(y, d["現在可借"].to_numpy(), shortage)
     lines = [
         f"## 上線後的真實表現（{datetime.now():%Y-%m-%d %H:%M} 統計）",

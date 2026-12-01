@@ -69,6 +69,7 @@ def norm(s):
 
 
 def is_blank(v):
+    """空白或缺值"""
     return pd.isna(v) or str(v).strip() == ""
 
 
@@ -92,6 +93,7 @@ def pct(n, d):
 
 
 def find_columns(df):
+    """依 QUESTIONS 的關鍵字找出每一題對應的欄位名稱；必要的題目找不到就停止"""
     cols = [c for c in df.columns if str(c).strip() not in META_COLS]
     found = {}
     for key, words in QUESTIONS.items():
@@ -125,6 +127,7 @@ def count_options(series, order=None, other=None):
 
 # ---------- 計算 ----------
 def load(path):
+    """讀 Forms 匯出的 Excel：略過空白列，標記身分，以及是否為騎乘者（騎乘天數不是 0 天）"""
     df = pd.read_excel(path)
     c = find_columns(df)
     df = df[~df[c["身分"]].map(is_blank).astype(bool)].copy()   # 略過整列空白
@@ -173,11 +176,13 @@ def stats(df, c):
 
 
 def fmt_star(t):
+    """把 (平均星數, 人數) 排成「4.80 星（25 人）」"""
     mean, n = t
     return f"{mean:.2f} 星（{n} 人）" if n else "—（0 人）"
 
 
 def print_stats(s, title):
+    """把 stats() 的結果印成文字報告"""
     print(f"\n===== {title} =====")
     print(f"回收份數：{s['n']}　騎乘者：{s['riders']}　非騎乘者：{s['non']}")
     print("【騎乘者】")
@@ -199,6 +204,7 @@ def print_stats(s, title):
 
 
 def print_open(df, c):
+    """列出第 7 題（不方便的經驗）的開放回答，略過「沒有」之類的回答"""
     if "不方便" not in c:
         return
     print("\n===== 第 7 題開放回答（給簡報挑故事用） =====")
@@ -213,6 +219,7 @@ def print_open(df, c):
 
 # ---------- 畫圖 ----------
 def bar_labels(ax, bars, denom):
+    """在長條頂端標上人數和百分比"""
     for b in bars:
         h = b.get_height()
         label = f"{int(h)}" if denom == 0 else f"{int(h)}（{h / denom:.0%}）"
@@ -220,6 +227,7 @@ def bar_labels(ax, bars, denom):
 
 
 def plot_counts(df, c, out):
+    """騎乘者「借不到車／還不了車」次數分布的分組長條圖"""
     riders = df[df["_騎乘者"]]
     fig, ax = plt.subplots(figsize=(8, 4.5))
     width = 0.38
@@ -240,6 +248,7 @@ def plot_counts(df, c, out):
 
 
 def plot_options(counts, denom, title, xlabel, out, name, horizontal=False):
+    """複選題的長條圖；選項文字比較長時用橫條（horizontal=True）"""
     fig, ax = plt.subplots(figsize=(8, 4.5))
     keys, vals = list(counts.keys()), list(counts.values())
     if horizontal:   # 原因選項字比較長，用橫條
@@ -260,6 +269,7 @@ def plot_options(counts, denom, title, xlabel, out, name, horizontal=False):
 
 
 def save(fig, out, name):
+    """調整刻度後存圖並關閉"""
     for ax in fig.axes:   # 人數只顯示整數刻度，並在長條末端留空間給數字標籤
         if ax.get_ylabel():
             ax.yaxis.set_major_locator(MaxNLocator(integer=True))
@@ -276,6 +286,7 @@ def save(fig, out, name):
 
 # ---------- 主程式 ----------
 def main():
+    """命令列入口：讀問卷 → 印統計（全體與各身分）→ 畫圖"""
     ap = argparse.ArgumentParser(description="Forms 問卷分析")
     ap.add_argument("xlsx", help="Forms 匯出的 Excel 檔")
     ap.add_argument("--out", default=".", help="圖片存放資料夾（預設：目前資料夾）")

@@ -22,6 +22,7 @@ CENTERS = {  # 從收集到的資料取得的座標
 
 
 def km(a, b):
+    """兩個經緯度之間的直線距離（公里），用 haversine 公式"""
     (lat1, lng1), (lat2, lng2) = a, b
     p = math.pi / 180
     h = (math.sin((lat2 - lat1) * p / 2) ** 2
@@ -29,6 +30,7 @@ def km(a, b):
     return 2 * 6371 * math.asin(math.sqrt(h))
 
 
+# ===== 主程式：讀最新的資料檔，算每站到中大三站的最近距離 =====
 ap = argparse.ArgumentParser()
 ap.add_argument("--km", type=float, default=1.0)
 r = ap.parse_args().km
@@ -38,6 +40,7 @@ if not files:
     raise SystemExit("data 資料夾裡沒有 snapshots*.csv，先從 GitHub 下載資料")
 df = pd.read_csv(files[-1], encoding="utf-8-sig", dtype={"sno": str})
 st = df.drop_duplicates("sno")[["sno", "sna", "tot", "lat", "lng"]].copy()
+# 每站取「離三個校內站中最近那一站」的距離
 st["距離(公里)"] = [min(km((la, ln), c) for c in CENTERS.values()) for la, ln in zip(st["lat"], st["lng"])]
 near = st[st["距離(公里)"] <= r].sort_values("距離(公里)")
 near["距離(公里)"] = near["距離(公里)"].round(2)

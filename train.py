@@ -77,6 +77,7 @@ FIRST_MODEL_ANYWAY = False
 
 
 def data_days():
+    """已收集幾天的資料（每天一個 snapshots 檔）"""
     return len(glob.glob(DATA))
 
 
@@ -134,6 +135,7 @@ def load_calendar():
 
 
 def mins_to_next_class(t):
+    """距離下一節課開始還有幾分鐘（依 CLASS_STARTS）；當天已經沒課就回傳 999"""
     m = t.hour * 60 + t.minute
     starts = [int(s[:2]) * 60 + int(s[3:]) for s in CLASS_STARTS]
     future = [s - m for s in starts if s >= m]
@@ -141,6 +143,11 @@ def mins_to_next_class(t):
 
 
 def add_features(g, horizon_steps):
+    """產生模型用的特徵和預測目標。
+    horizon_steps：預測幾格後（1 格 = 10 分鐘，30 分鐘 = 3 格）。
+    sbi_lagK：K 格前的車數；sbi_diff1／sbi_diff3：近 10／30 分鐘的車數變化；
+    target：horizon 分鐘後的實際車數（訓練和評估用）
+    """
     g = g.copy()
     g["station"] = g["sno"].astype("category")
     g["hour"] = g["t"].dt.hour
@@ -163,6 +170,7 @@ def add_features(g, horizon_steps):
 
 
 def read_meta(path=META):
+    """讀模型設定檔 model_meta.json；檔案不存在就回傳 None"""
     return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
 
 
@@ -206,6 +214,10 @@ def need_auto_retrain():
 
 
 def train(horizon, shortage, official, features=None, quiet=False):
+    """訓練一個 LightGBM 模型並和基準（車數不變）比較。
+    official=True：GitHub 上的正式模型，要贏過基準才會替換 model.txt；
+    official=False：本機實驗，存成 model_local.txt。quiet=True：只回傳結果、不存檔
+    """
     features = features or FEATURES
     steps = horizon // 10
     g = add_features(load(), steps)
@@ -361,6 +373,7 @@ if __name__ == "__main__":
     a.add_argument("--force", action="store_true", help="GitHub 用：立刻重訓正式模型")
     args = a.parse_args()
 
+    # --predict：只預測；--auto／--force：只在 GitHub 上重訓正式模型；其他：本機實驗
     if args.predict:
         print(predict(update_log=False).to_string(index=False))
     elif args.auto or args.force:

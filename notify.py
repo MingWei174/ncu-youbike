@@ -31,16 +31,22 @@ MAX_AGE_MIN = 30
 
 
 def horizon():
+    """目前正式模型預測幾分鐘後（從 model_meta.json 讀；還沒有模型就用 train.py 的預設值）"""
     m = train.read_meta()
     return m["horizon"] if m else train.HORIZON
 
 
 def shortage():
+    """缺車門檻：可借車數 ≤ 這個數字算缺車（優先用正式模型訓練時的設定）"""
     m = train.read_meta()
     return m.get("shortage", train.SHORTAGE) if m else train.SHORTAGE
 
 
 def build_payload(rows, test=False):
+    """把要通知的站整理成 Power Automate webhook 要的格式。
+    rows：每站一筆 dict（站名、類型、現在可借、預測可借、預測空位、資料時間）
+    回傳 {title: 信件標題, html: 信件內容, count: 站數, stations: 站名清單}
+    """
     title = ("【測試】" if test else "⚠️ ") + "RideWise NCU｜YouBike 缺車／滿柱預警：" + "、".join(
         f"{r['站名']}（{r['類型']}）" for r in rows)
     h = horizon()
@@ -50,6 +56,7 @@ def build_payload(rows, test=False):
         f"<td><b>{r[pred_col]}</b></td><td><b>{r['預測空位']}</b></td>"
         f"<td>{html.escape(str(r['資料時間']))}</td></tr>"
         for r in rows)
+    # 依通知類型加上對應的建議（缺車、滿柱、持續）
     tips = []
     if any("缺車" in r["類型"] for r in rows):
         tips.append(f"<p>缺車：預測 <b>{h} 分鐘後</b>可借車數 ≤ {shortage()} 台，建議提早出門或改去附近的站。</p>")
@@ -71,6 +78,7 @@ def build_payload(rows, test=False):
 
 
 def main():
+    """讀命令列參數 → 預測 → 判斷要不要通知 → 呼叫 webhook"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -115,6 +123,7 @@ def main():
         if kws:
             out = out[out["站名"].astype(str).apply(lambda s: any(k in s for k in kws))]
         print(out.to_string(index=False))
+        # 一站可能同時要通知缺車和滿柱，各自成為一列；「持續」代表現在就已經沒車／沒位
         rows = []
         for r in out.to_dict("records"):
             note = str(r.get("通知說明", ""))
@@ -134,6 +143,7 @@ def main():
     if not url:
         print("沒有設定 WEBHOOK_URL，無法送出。", file=sys.stderr)
         sys.exit(1)
+    # 送給 Power Automate，由它寄出預警信
     r = requests.post(url, json=payload, timeout=30)
     print("webhook 回應：", r.status_code)
     r.raise_for_status()

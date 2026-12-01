@@ -46,12 +46,14 @@ MODELS = {
 
 
 def score(y, p, shortage):
+    """回傳 (MAE, 缺車 recall, 缺車 precision)；可借 ≤ shortage 視為缺車"""
     yc, pc = (y <= shortage).astype(int), (p <= shortage).astype(int)
     return (float(np.abs(p - y).mean()),
             recall_score(yc, pc, zero_division=0), precision_score(yc, pc, zero_division=0))
 
 
 def main():
+    """跑時間序列交叉驗證、比較四個模型，結果附加到 experiments.md"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--folds", type=int, default=5)
     a = ap.parse_args()
@@ -60,6 +62,7 @@ def main():
     print("讀資料、做特徵 ...")
     g = train.add_features(train.load(), h // 10)
     d = g.dropna(subset=["target", "sbi_lag6"]).sort_values("t").reset_index(drop=True)
+    # 依「時間點」切折而不是依列：同一時間的所有站一定在同一折，避免用到未來的資料
     times = np.sort(d["t"].unique())
     tss = TimeSeriesSplit(n_splits=a.folds)
 
@@ -79,6 +82,7 @@ def main():
                 Xtr, Xte = tr[feats], te[feats]
                 if not name.startswith("LightGBM"):
                     Xtr, Xte = numeric(Xtr), numeric(Xte)
+                # 和正式模型一樣預測「增減幾台」，預測後再加回現在車數
                 m.fit(Xtr, tr["target"] - tr["sbi"])
                 p = np.clip(te["sbi"].to_numpy() + m.predict(Xte), 0, te["tot"].to_numpy()).round()
             mae, rec, pre = score(y, p, shortage)

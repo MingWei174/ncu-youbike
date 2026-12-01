@@ -34,6 +34,7 @@ WINDOWS = [("早上 07:30–09:30", "07:30", "09:30"),
 
 
 def pick(g, keyword):
+    """只留站名含 keyword 的站；keyword 是空的就全部保留"""
     if keyword:
         g = g[g["sna"].astype(str).str.contains(keyword)]
         if g.empty:
@@ -42,8 +43,12 @@ def pick(g, keyword):
 
 
 def shortage(keyword):
+    """平日各時段「借不到車／還不了車」的時間比例
+    （可借或空位 ≤ SHORTAGE 的觀測次數 ÷ 總觀測次數），輸出 shortage_ratio.xlsx
+    """
     g = pick(train.load(), keyword)
     g = g[g["t"].dt.weekday < 5]                     # 只看平日
+    # 空位 = 總車柱 − 可借車數
     g["bemp"] = g["tot"] - g["sbi"]
     hm = g["t"].dt.strftime("%H:%M")
     rows = []
@@ -181,6 +186,7 @@ def usage(keyword, weekday_only=False):
 
 
 def plot(keyword, date, use_official=False):
+    """畫某站某天「實際 vs 模型預測 vs 基準」的折線圖，並印出當天兩者的平均誤差"""
     import json
     import lightgbm as lgb
     # 有本機實驗模型就畫它，沒有就畫 GitHub 的正式模型
@@ -231,6 +237,7 @@ def plot(keyword, date, use_official=False):
     fig.tight_layout()
     path = os.path.join(HERE, f"plot_{keyword or 'station'}_{date}.png")
     fig.savefig(path)
+    # 當天的平均誤差：模型 vs 基準（車數不變）
     mae_m = (d["pred"] - d["target"]).abs().mean()
     mae_b = (d["sbi"] - d["target"]).abs().mean()
     print(f"{name} {date}：模型平均誤差 {mae_m:.2f} 台，基準 {mae_b:.2f} 台")
