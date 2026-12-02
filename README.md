@@ -387,8 +387,8 @@ python weather.py --once                     # 測試雨量收集（需先設定
 
 | 成員 | GitHub | 已完成 | 進行中／預計 |
 |---|---|---|---|
-| 113403547 張茗崴<br>（組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`，預測增減、保護機制、重訓失敗隔 24 小時再試）、Power Automate 通知（`notify.py`，即將／持續缺車與滿柱）、雨量特徵（`weather.py`）、手機查詢網頁（`web.py`、`docs/index.html`）、上線預測紀錄（`live_eval.py`）、實驗程式（`experiments.py`、`experiments_ml.py` 交叉驗證與模型比較）、新舊模型比較（`compare_models.py`）、缺車比例與對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、11/27 實地驗證、需求問卷統計與週五缺車分析 | 12/4 交件（Release v1.0-初審） |
+| 113403547 張茗崴<br>（組長） | MingWei174 | 資料收集（`collector.py`、GitHub Actions 接力收集、擴充至中壢區與平鎮區）、模型訓練與自動重訓（`train.py`，預測增減、保護機制、重訓失敗隔 24 小時再試）、Power Automate 通知（`notify.py`，即將／持續缺車與滿柱）、雨量特徵（`weather.py`）、手機查詢網頁（`web.py`、`docs/index.html`）、上線預測紀錄（`live_eval.py`）、實驗程式（`experiments.py`、`experiments_ml.py` 交叉驗證與模型比較）、新舊模型比較（`compare_models.py`）、缺車比例與對照圖（`analyze.py shortage／plot`）、周邊站查詢（`nearby.py`）、11/27 實地驗證、需求問卷統計與週五缺車分析、Release v1.0-初審 | — |
 | 113403056 蔡博宇 | benson12241224 | 還車滿柱預警（`train.py` 預測空位與滿柱預警、`notify.py` 同時列出缺車與滿柱）、Copilot Chat 缺車預警助理指示與 10 題測試題（`copilot_instructions.md`）、缺車預警助理測試 C（改用 8 站精簡檔後 10／10） | — |
 | 113403032 吳絃紘 | cool804 | 行事曆特徵（`calendar.csv`、`train.py` 放假與考試週特徵）、Forms 需求問卷建立與發放（65 份）、問卷分析程式（`survey.py`，含「其他」原因歸類與圖表修正）、實驗紀錄（`experiments.md`） | — |
 | 113403541 劉亮廷 | Leon159892 | 使用量分析（`analyze.py usage`，估計借出台數與星期 × 小時熱力圖）、實地驗證計算程式（`field_tests.py`）、實地驗證（11/25–11/26） | — |
-| 全組共同 | — | 作品命名與 logo、Demo 影片錄製剪輯與旁白、Demo 封面、README（含檔案說明與 repo 整理）、提案簡報（PowerPoint）定稿、兩輪試用（11/27、11/30–12/2）、12/2 上線紀錄與新舊模型比較 | 決賽問答準備 |
+| 全組共同 | — | 作品命名與 logo、Demo 影片錄製剪輯與旁白、Demo 封面、README（含檔案說明與 repo 整理）、提案簡報（PowerPoint）定稿、兩輪試用（11/27、11/30–12/2）、12/2 上線紀錄與新舊模型比較、12/2 競賽報名與交件 | 決賽問答準備 |
