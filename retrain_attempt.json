@@ -1,7 +1,7 @@
 {
- "failed_at": "2026-12-17T09:31:26",
- "model_mae": 1.602,
- "base_mae": 1.653,
- "model_recall": 0.706,
- "base_recall": 0.708
+ "failed_at": "2026-12-18T09:40:06",
+ "model_mae": 1.58,
+ "base_mae": 1.626,
+ "model_recall": 0.713,
+ "base_recall": 0.713
 }
