@@ -252,25 +252,25 @@
   "500305061",
   "500305062"
  ],
- "trained_at": "2026-12-08T09:10:33",
+ "trained_at": "2026-12-22T10:11:02",
  "data_from": "2026-11-17",
- "data_to": "2026-12-08",
- "rows_train": 499276,
- "rows_test": 124762,
- "rows_with_rain": 605242,
+ "data_to": "2026-12-22",
+ "rows_train": 845100,
+ "rows_test": 211218,
+ "rows_with_rain": 1030888,
  "top_features": [
   "station",
   "minute_of_day",
   "fill_ratio",
-  "sbi_diff3",
-  "sbi_lag6"
+  "hour",
+  "sbi_lag1"
  ],
  "test": {
-  "model_mae": 1.73,
-  "base_mae": 1.785,
-  "model_precision": 0.705,
-  "model_recall": 0.699,
-  "base_precision": 0.7,
-  "base_recall": 0.698
+  "model_mae": 1.405,
+  "base_mae": 1.449,
+  "model_precision": 0.725,
+  "model_recall": 0.727,
+  "base_precision": 0.724,
+  "base_recall": 0.724
  }
 }

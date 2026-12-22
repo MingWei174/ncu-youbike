@@ -1,7 +1,0 @@
-{
- "failed_at": "2026-12-21T10:02:07",
- "model_mae": 1.377,
- "base_mae": 1.417,
- "model_recall": 0.731,
- "base_recall": 0.732
-}
